@@ -52,7 +52,8 @@ export function messageFor(events) {
 
 async function main() {
   const admin = (await import("firebase-admin")).default;
-  const webpush = (await import("web-push")).default;
+  const webpushModule = await import("web-push");
+  const webpush = webpushModule.default ?? webpushModule;
   admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
   const db = admin.firestore();
   const TEST = process.env.TEST === "true";
