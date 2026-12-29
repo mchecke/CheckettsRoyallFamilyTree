@@ -8,13 +8,26 @@ self.addEventListener("push", e => {
     icon: "apple-touch-icon.png",
     badge: "apple-touch-icon.png",
     tag: d.tag || undefined,
-    data: { url: d.url || "app.html" }
+    data: { url: new URL("index.html", self.registration.scope).href }
   }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-    for (const c of list) { if ("focus" in c) return c.focus(); }
-    return self.clients.openWindow(e.notification.data.url);
-  }));
+  e.waitUntil((async () => {
+    const home = new URL("index.html", self.registration.scope);
+    const root = new URL(self.registration.scope);
+    const list = await self.clients.matchAll({
+      type: "window",
+      includeUncontrolled: true
+    });
+    for (const c of list) {
+      const url = new URL(c.url);
+      if (url.origin === home.origin &&
+          (url.pathname === home.pathname ||
+           url.pathname === root.pathname)) {
+        try { return await c.focus(); } catch {}
+      }
+    }
+    return self.clients.openWindow(home.href);
+  })());
 });
